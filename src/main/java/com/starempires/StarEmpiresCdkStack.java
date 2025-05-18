@@ -3,9 +3,7 @@ package com.starempires;
 import software.amazon.awscdk.CfnOutput;
 import software.amazon.awscdk.Duration;
 
-import software.amazon.awscdk.services.apigateway.AuthorizationType;
 import software.amazon.awscdk.services.apigateway.BasePathMapping;
-import software.amazon.awscdk.services.apigateway.CognitoUserPoolsAuthorizer;
 import software.amazon.awscdk.services.apigateway.DomainName;
 import software.amazon.awscdk.services.apigateway.EndpointType;
 import software.amazon.awscdk.services.apigateway.IntegrationOptions;
@@ -53,19 +51,18 @@ public class StarEmpiresCdkStack extends Stack {
 
         // The code that defines your stack goes here
 
-        String domainName = "api.starempires.com";
+        final String domainName = "api.starempires.com";
 
 
-
-        Bucket sessionsBucket = Bucket.Builder.create(this, "starempires-sessions")
+        final Bucket sessionsBucket = Bucket.Builder.create(this, "starempires-sessions")
                 .bucketName("starempires-sessions")
                 .build();
 
-        Bucket gameDataBucket = Bucket.Builder.create(this, "starempires-gamedata")
+        final Bucket gameDataBucket = Bucket.Builder.create(this, "starempires-gamedata")
                 .bucketName("starempires-gamedata")
                 .build();
 
-        Role lambdaRole = Role.Builder.create(this, "LambdaS3FullAccessRole")
+        final Role lambdaRole = Role.Builder.create(this, "LambdaS3FullAccessRole")
                 .assumedBy(new ServicePrincipal("lambda.amazonaws.com"))
                 .managedPolicies(List.of(
                         ManagedPolicy.fromAwsManagedPolicyName("AmazonS3FullAccess"), // Full S3 access
@@ -73,7 +70,7 @@ public class StarEmpiresCdkStack extends Stack {
                 ))
                 .build();
 
-        Function orderParserLambda = Function.Builder.create(this, "StarEmpires-OrderParser")
+        final Function orderParserLambda = Function.Builder.create(this, "StarEmpires-OrderParser")
                 .functionName("StarEmpires-OrderParser")
                 .runtime(Runtime.JAVA_21)
                 .handler("com.starempires.aws.lambda.OrderParserHandler::handleRequest")  // Define handler
@@ -83,7 +80,7 @@ public class StarEmpiresCdkStack extends Stack {
                 .timeout(Duration.seconds(30))
                 .build();
 
-        Function getSessionObjectLambda = Function.Builder.create(this, "StarEmpires-GetSessionObject")
+        final Function getSessionObjectLambda = Function.Builder.create(this, "StarEmpires-GetSessionObject")
                 .functionName("StarEmpires-GetSessionObject")
                 .runtime(Runtime.JAVA_21)
                 .handler("com.starempires.aws.lambda.GetSessionObjectHandler::handleRequest")  // Define handler
@@ -100,44 +97,30 @@ public class StarEmpiresCdkStack extends Stack {
 
         sessionsBucket.grantReadWrite(orderParserLambda);
 
-        UserPool userPool = UserPool.Builder.create(this, "Starempires-UserPool")
+        final UserPool userPool = UserPool.Builder.create(this, "Starempires-UserPool")
                 .userPoolName("Starempires-UserPool")
                 .selfSignUpEnabled(true)
                 .build();
 
-        UserPoolClient userPoolClient = UserPoolClient.Builder.create(this, "Starempires-UserPoolClient")
-                .userPool(userPool)
-                .authFlows(AuthFlow.builder()
-                        .userPassword(true)
-                        .userSrp(true)
-                        .build())
-                .build();
-
-//        CognitoUserPoolsAuthorizer authorizer = CognitoUserPoolsAuthorizer.Builder.create(this, "StarEmpires-CognitoAuthorizer")
-//                .authorizerName("StarEmpires-CognitoAuthorizer")
-//                .cognitoUserPools(List.of(userPool))
-//                .build();
-
-
         // Look up the hosted zone in Route 53
-        IHostedZone hostedZone = HostedZone.fromLookup(this, "HostedZone",
+        final IHostedZone hostedZone = HostedZone.fromLookup(this, "HostedZone",
                 HostedZoneProviderProps.builder()
                         .domainName("starempires.com")  // Change this to your main domain
                         .build());
 
         // Create an ACM certificate for the custom domain (must be in us-east-1 for API Gateway)
-        Certificate certificate = Certificate.Builder.create(this, "ApiCertificate")
+        final Certificate certificate = Certificate.Builder.create(this, "ApiCertificate")
                 .domainName(domainName)
                 .validation(CertificateValidation.fromDns(hostedZone))
                 .build();
 
-        RestApi api = RestApi.Builder.create(this, "StarEmpiresAPIGateway")
+        final RestApi api = RestApi.Builder.create(this, "StarEmpiresAPIGateway")
                 .restApiName("StarEmpiresAPIGateway")
                 .description("Star Empires API Gateway")
                 .build();
 
         // Create a Custom Domain Name for API Gateway
-        DomainName apiCustomDomain = DomainName.Builder.create(this, "CustomDomain")
+        final DomainName apiCustomDomain = DomainName.Builder.create(this, "CustomDomain")
                 .domainName(domainName)
                 .certificate(certificate)
                 .endpointType(EndpointType.REGIONAL)
@@ -156,19 +139,53 @@ public class StarEmpiresCdkStack extends Stack {
                 .target(RecordTarget.fromAlias(new ApiGatewayDomain(apiCustomDomain)))
                 .build();
 
-        Resource submitOrdersResource = api.getRoot().addResource("submitOrders");
+        final Resource submitOrdersResource = api.getRoot().addResource("submitOrders");
         submitOrdersResource.addMethod("POST", new LambdaIntegration(orderParserLambda),
                 MethodOptions.builder()
-//                        .authorizationType(AuthorizationType.COGNITO)
-//                        .authorizerId(authorizer.getRef())
                         .requestModels(Map.of("application/json", Model.EMPTY_MODEL)) // Accept JSON
+                        .methodResponses(List.of(
+                                MethodResponse.builder()
+                                        .statusCode("200")
+                                        .responseParameters(Map.of(
+                                                "method.response.header.Access-Control-Allow-Origin", true,
+                                                "method.response.header.Access-Control-Allow-Methods", true,
+                                                "method.response.header.Access-Control-Allow-Headers", true
+                                        ))
+                                        .build()
+                        ))
                         .build());
+        submitOrdersResource.addMethod("OPTIONS", new MockIntegration(
+                IntegrationOptions.builder()
+                        .integrationResponses(List.of(
+                                IntegrationResponse.builder()
+                                        .statusCode("200")
+                                        .responseParameters(Map.of(
+                                                "method.response.header.Access-Control-Allow-Origin", "'*'",  // Allow all origins
+                                                "method.response.header.Access-Control-Allow-Methods", "'OPTIONS,POST,GET'",
+                                                "method.response.header.Access-Control-Allow-Headers", "'Content-Type,Authorization'"
+                                        ))
+                                        .build()
+                        ))
+                        .passthroughBehavior(PassthroughBehavior.WHEN_NO_MATCH)
+                        .requestTemplates(Map.of("application/json", "{ \"statusCode\": 200 }"))
+                        .build()
+        ), MethodOptions.builder()
+                .methodResponses(List.of(
+                        MethodResponse.builder()
+                                .statusCode("200")
+                                .responseParameters(Map.of(
+                                        "method.response.header.Access-Control-Allow-Origin", true,
+                                        "method.response.header.Access-Control-Allow-Methods", true,
+                                        "method.response.header.Access-Control-Allow-Headers", true
+                                ))
+                                .build()
+                ))
+                .build());
 
-        Resource getSessionObjectResource = api.getRoot().addResource("getSessionObject");
+
+        final Resource getSessionObjectResource = api.getRoot().addResource("getSessionObject");
         getSessionObjectResource.addMethod("POST", new LambdaIntegration(getSessionObjectLambda),
                 MethodOptions.builder()
-//                        .authorizationType(AuthorizationType.COGNITO)
-//                        .authorizerId(authorizer.getRef())
                         .requestModels(Map.of("application/json", Model.EMPTY_MODEL)) // Accept JSON
                         .methodResponses(List.of(
                                 MethodResponse.builder()
@@ -212,8 +229,8 @@ public class StarEmpiresCdkStack extends Stack {
 
 
         CfnOutput.Builder.create(this, "ApiUrl")
-                .value(api.getUrl() + "submitOrders")
                 .value(api.getUrl() + "getSessionObject")
+                .value(api.getUrl() + "submitOrders")
                 .build();
 
 
