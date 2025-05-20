@@ -90,6 +90,16 @@ public class StarEmpiresCdkStack extends Stack {
                 .timeout(Duration.seconds(30))
                 .build();
 
+        final Function setOrdersLockStatusLambda = Function.Builder.create(this, "StarEmpires-SetOrdersLockStatus")
+                .functionName("StarEmpires-SetOrdersLockStatus")
+                .runtime(Runtime.JAVA_21)
+                .handler("com.starempires.aws.lambda.SetOrdersLockStatusHandler::handleRequest")  // Define handler
+                .code(Code.fromAsset("/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar"))  // Path to packaged JAR
+                .role(lambdaRole)
+                .memorySize(512)
+                .timeout(Duration.seconds(30))
+                .build();
+
         // output Lambda ARN
 //        CfnOutput.Builder.create(this, "OrderParserLambdaFunctionArn")
 //                .value(orderParserLambda.getFunctionArn())
@@ -139,103 +149,66 @@ public class StarEmpiresCdkStack extends Stack {
                 .target(RecordTarget.fromAlias(new ApiGatewayDomain(apiCustomDomain)))
                 .build();
 
-        final Resource submitOrdersResource = api.getRoot().addResource("submitOrders");
-        submitOrdersResource.addMethod("POST", new LambdaIntegration(orderParserLambda),
-                MethodOptions.builder()
-                        .requestModels(Map.of("application/json", Model.EMPTY_MODEL)) // Accept JSON
-                        .methodResponses(List.of(
-                                MethodResponse.builder()
-                                        .statusCode("200")
-                                        .responseParameters(Map.of(
-                                                "method.response.header.Access-Control-Allow-Origin", true,
-                                                "method.response.header.Access-Control-Allow-Methods", true,
-                                                "method.response.header.Access-Control-Allow-Headers", true
-                                        ))
-                                        .build()
-                        ))
-                        .build());
-        submitOrdersResource.addMethod("OPTIONS", new MockIntegration(
-                IntegrationOptions.builder()
-                        .integrationResponses(List.of(
-                                IntegrationResponse.builder()
-                                        .statusCode("200")
-                                        .responseParameters(Map.of(
-                                                "method.response.header.Access-Control-Allow-Origin", "'*'",  // Allow all origins
-                                                "method.response.header.Access-Control-Allow-Methods", "'OPTIONS,POST,GET'",
-                                                "method.response.header.Access-Control-Allow-Headers", "'Content-Type,Authorization'"
-                                        ))
-                                        .build()
-                        ))
-                        .passthroughBehavior(PassthroughBehavior.WHEN_NO_MATCH)
-                        .requestTemplates(Map.of("application/json", "{ \"statusCode\": 200 }"))
-                        .build()
-        ), MethodOptions.builder()
-                .methodResponses(List.of(
-                        MethodResponse.builder()
-                                .statusCode("200")
-                                .responseParameters(Map.of(
-                                        "method.response.header.Access-Control-Allow-Origin", true,
-                                        "method.response.header.Access-Control-Allow-Methods", true,
-                                        "method.response.header.Access-Control-Allow-Headers", true
-                                ))
-                                .build()
-                ))
-                .build());
-
-
-        final Resource getSessionObjectResource = api.getRoot().addResource("getSessionObject");
-        getSessionObjectResource.addMethod("POST", new LambdaIntegration(getSessionObjectLambda),
-                MethodOptions.builder()
-                        .requestModels(Map.of("application/json", Model.EMPTY_MODEL)) // Accept JSON
-                        .methodResponses(List.of(
-                                MethodResponse.builder()
-                                        .statusCode("200")
-                                        .responseParameters(Map.of(
-                                                "method.response.header.Access-Control-Allow-Origin", true,
-                                                "method.response.header.Access-Control-Allow-Methods", true,
-                                                "method.response.header.Access-Control-Allow-Headers", true
-                                        ))
-                                        .build()
-                        ))
-                        .build());
-
-        getSessionObjectResource.addMethod("OPTIONS", new MockIntegration(
-                IntegrationOptions.builder()
-                        .integrationResponses(List.of(
-                                IntegrationResponse.builder()
-                                        .statusCode("200")
-                                        .responseParameters(Map.of(
-                                                "method.response.header.Access-Control-Allow-Origin", "'*'",  // Allow all origins
-                                                "method.response.header.Access-Control-Allow-Methods", "'OPTIONS,POST,GET'",
-                                                "method.response.header.Access-Control-Allow-Headers", "'Content-Type,Authorization'"
-                                        ))
-                                        .build()
-                        ))
-                        .passthroughBehavior(PassthroughBehavior.WHEN_NO_MATCH)
-                        .requestTemplates(Map.of("application/json", "{ \"statusCode\": 200 }"))
-                        .build()
-        ), MethodOptions.builder()
-                .methodResponses(List.of(
-                        MethodResponse.builder()
-                                .statusCode("200")
-                                .responseParameters(Map.of(
-                                        "method.response.header.Access-Control-Allow-Origin", true,
-                                        "method.response.header.Access-Control-Allow-Methods", true,
-                                        "method.response.header.Access-Control-Allow-Headers", true
-                                ))
-                                .build()
-                ))
-                .build());
-
+        final Resource submitOrdersResource = createAPI(api, orderParserLambda, "submitOrders");
+        final Resource getSessionObjectResource = createAPI(api, getSessionObjectLambda, "getSessionObject");
+        final Resource setOrdersLockStatusResource = createAPI(api, setOrdersLockStatusLambda, "setOrdersLockStatus");
 
         CfnOutput.Builder.create(this, "ApiUrl")
                 .value(api.getUrl() + "getSessionObject")
                 .value(api.getUrl() + "submitOrders")
+                .value(api.getUrl() + "setOrdersLockStatus")
                 .build();
 
 
 //        createS3Buckets();
 //        createLambdas();
+    }
+
+    private Resource createAPI(final RestApi api, final Function lambda, final String name) {
+        final Resource resource = api.getRoot().addResource(name);
+        resource.addMethod("POST", new LambdaIntegration(lambda),
+                MethodOptions.builder()
+                        .requestModels(Map.of("application/json", Model.EMPTY_MODEL)) // Accept JSON
+                        .methodResponses(List.of(
+                                MethodResponse.builder()
+                                        .statusCode("200")
+                                        .responseParameters(Map.of(
+                                                "method.response.header.Access-Control-Allow-Origin", true,
+                                                "method.response.header.Access-Control-Allow-Methods", true,
+                                                "method.response.header.Access-Control-Allow-Headers", true
+                                        ))
+                                        .build()
+                        ))
+                        .build());
+
+        resource.addMethod("OPTIONS", new MockIntegration(
+                IntegrationOptions.builder()
+                        .integrationResponses(List.of(
+                                IntegrationResponse.builder()
+                                        .statusCode("200")
+                                        .responseParameters(Map.of(
+                                                "method.response.header.Access-Control-Allow-Origin", "'*'",  // Allow all origins
+                                                "method.response.header.Access-Control-Allow-Methods", "'OPTIONS,POST,GET'",
+                                                "method.response.header.Access-Control-Allow-Headers", "'Content-Type,Authorization'"
+                                        ))
+                                        .build()
+                        ))
+                        .passthroughBehavior(PassthroughBehavior.WHEN_NO_MATCH)
+                        .requestTemplates(Map.of("application/json", "{ \"statusCode\": 200 }"))
+                        .build()
+        ), MethodOptions.builder()
+                .methodResponses(List.of(
+                        MethodResponse.builder()
+                                .statusCode("200")
+                                .responseParameters(Map.of(
+                                        "method.response.header.Access-Control-Allow-Origin", true,
+                                        "method.response.header.Access-Control-Allow-Methods", true,
+                                        "method.response.header.Access-Control-Allow-Headers", true
+                                ))
+                                .build()
+                ))
+                .build());
+        return resource;
     }
 
     private void createLambdas() {
