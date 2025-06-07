@@ -100,6 +100,26 @@ public class StarEmpiresCdkStack extends Stack {
                 .timeout(Duration.seconds(30))
                 .build();
 
+        final Function updateTurnLambda = Function.Builder.create(this, "StarEmpires-UpdateTurn")
+                .functionName("StarEmpires-UpdateTurn")
+                .runtime(Runtime.JAVA_21)
+                .handler("com.starempires.aws.lambda.UpdateTurnHandler::handleRequest")  // Define handler
+                .code(Code.fromAsset("/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar"))  // Path to packaged JAR
+                .role(lambdaRole)
+                .memorySize(512)
+                .timeout(Duration.seconds(30))
+                .build();
+
+        final Function rollbackTurnLambda = Function.Builder.create(this, "StarEmpires-RollbackTurn")
+                .functionName("StarEmpires-RollbackTurn")
+                .runtime(Runtime.JAVA_21)
+                .handler("com.starempires.aws.lambda.RollbackTurnHandler::handleRequest")  // Define handler
+                .code(Code.fromAsset("/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar"))  // Path to packaged JAR
+                .role(lambdaRole)
+                .memorySize(512)
+                .timeout(Duration.seconds(30))
+                .build();
+
         // output Lambda ARN
 //        CfnOutput.Builder.create(this, "OrderParserLambdaFunctionArn")
 //                .value(orderParserLambda.getFunctionArn())
@@ -152,11 +172,15 @@ public class StarEmpiresCdkStack extends Stack {
         final Resource submitOrdersResource = createAPI(api, orderParserLambda, "submitOrders");
         final Resource getSessionObjectResource = createAPI(api, getSessionObjectLambda, "getSessionObject");
         final Resource setOrdersLockStatusResource = createAPI(api, setOrdersLockStatusLambda, "setOrdersLockStatus");
+        final Resource updateTurnResource = createAPI(api, updateTurnLambda, "updateTurn");
+        final Resource rollbackTurnResource = createAPI(api, rollbackTurnLambda, "rollbackTurn");
 
         CfnOutput.Builder.create(this, "ApiUrl")
                 .value(api.getUrl() + "getSessionObject")
                 .value(api.getUrl() + "submitOrders")
                 .value(api.getUrl() + "setOrdersLockStatus")
+                .value(api.getUrl() + "updateTurn")
+                .value(api.getUrl() + "rollbackTurn")
                 .build();
 
 
