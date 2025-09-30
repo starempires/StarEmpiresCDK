@@ -110,16 +110,6 @@ public class StarEmpiresCdkStack extends Stack {
                 .timeout(Duration.seconds(30))
                 .build();
 
-        final Function rollbackTurnLambda = Function.Builder.create(this, "StarEmpires-RollbackTurn")
-                .functionName("StarEmpires-RollbackTurn")
-                .runtime(Runtime.JAVA_21)
-                .handler("com.starempires.aws.lambda.RollbackTurnHandler::handleRequest")  // Define handler
-                .code(Code.fromAsset("/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar"))  // Path to packaged JAR
-                .role(lambdaRole)
-                .memorySize(512)
-                .timeout(Duration.seconds(30))
-                .build();
-
         final Function createSessionLambda = Function.Builder.create(this, "StarEmpires-CreateSession")
                 .functionName("StarEmpires-CreateSession")
                 .runtime(Runtime.JAVA_21)
@@ -183,7 +173,6 @@ public class StarEmpiresCdkStack extends Stack {
         final Resource getSessionObjectResource = createAPI(api, getSessionObjectLambda, "getSessionObject");
         final Resource setOrdersLockStatusResource = createAPI(api, setOrdersLockStatusLambda, "setOrdersLockStatus");
         final Resource updateTurnResource = createAPI(api, updateTurnLambda, "updateTurn");
-        final Resource rollbackTurnResource = createAPI(api, rollbackTurnLambda, "rollbackTurn");
         final Resource createSessionResource = createAPI(api, createSessionLambda, "createSession");
 
         CfnOutput.Builder.create(this, "ApiUrl")
@@ -191,7 +180,6 @@ public class StarEmpiresCdkStack extends Stack {
                 .value(api.getUrl() + "submitOrders")
                 .value(api.getUrl() + "setOrdersLockStatus")
                 .value(api.getUrl() + "updateTurn")
-                .value(api.getUrl() + "rollbackTurn")
                 .value(api.getUrl() + "createSession")
                 .build();
 
