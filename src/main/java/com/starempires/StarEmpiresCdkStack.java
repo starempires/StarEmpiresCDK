@@ -42,6 +42,8 @@ import java.util.List;
 import java.util.Map;
 
 public class StarEmpiresCdkStack extends Stack {
+
+    private static String JAR_FILE = "/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar";
     public StarEmpiresCdkStack(final Construct scope, final String id) {
         this(scope, id, null);
     }
@@ -74,7 +76,7 @@ public class StarEmpiresCdkStack extends Stack {
                 .functionName("StarEmpires-OrderParser")
                 .runtime(Runtime.JAVA_21)
                 .handler("com.starempires.aws.lambda.OrderParserHandler::handleRequest")  // Define handler
-                .code(Code.fromAsset("/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar"))  // Path to packaged JAR
+                .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
                  .memorySize(512)
                 .timeout(Duration.seconds(30))
@@ -84,7 +86,7 @@ public class StarEmpiresCdkStack extends Stack {
                 .functionName("StarEmpires-GetSessionObject")
                 .runtime(Runtime.JAVA_21)
                 .handler("com.starempires.aws.lambda.GetSessionObjectHandler::handleRequest")  // Define handler
-                .code(Code.fromAsset("/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar"))  // Path to packaged JAR
+                .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
                 .memorySize(512)
                 .timeout(Duration.seconds(30))
@@ -94,7 +96,7 @@ public class StarEmpiresCdkStack extends Stack {
                 .functionName("StarEmpires-SetOrdersLockStatus")
                 .runtime(Runtime.JAVA_21)
                 .handler("com.starempires.aws.lambda.SetOrdersLockStatusHandler::handleRequest")  // Define handler
-                .code(Code.fromAsset("/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar"))  // Path to packaged JAR
+                .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
                 .memorySize(512)
                 .timeout(Duration.seconds(30))
@@ -104,7 +106,7 @@ public class StarEmpiresCdkStack extends Stack {
                 .functionName("StarEmpires-UpdateTurn")
                 .runtime(Runtime.JAVA_21)
                 .handler("com.starempires.aws.lambda.UpdateTurnHandler::handleRequest")  // Define handler
-                .code(Code.fromAsset("/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar"))  // Path to packaged JAR
+                .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
                 .memorySize(512)
                 .timeout(Duration.seconds(30))
@@ -114,7 +116,17 @@ public class StarEmpiresCdkStack extends Stack {
                 .functionName("StarEmpires-CreateSession")
                 .runtime(Runtime.JAVA_21)
                 .handler("com.starempires.aws.lambda.CreateSessionHandler::handleRequest")  // Define handler
-                .code(Code.fromAsset("/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar"))  // Path to packaged JAR
+                .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
+                .role(lambdaRole)
+                .memorySize(512)
+                .timeout(Duration.seconds(30))
+                .build();
+
+        final Function generateSnapshotsLambda = Function.Builder.create(this, "StarEmpires-GenerateSnapshots")
+                .functionName("StarEmpires-GenerateSnapshots")
+                .runtime(Runtime.JAVA_21)
+                .handler("com.starempires.aws.lambda.GenerateSnapshotsHandler::handleRequest")  // Define handler
+                .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
                 .memorySize(512)
                 .timeout(Duration.seconds(30))
@@ -174,6 +186,7 @@ public class StarEmpiresCdkStack extends Stack {
         final Resource setOrdersLockStatusResource = createAPI(api, setOrdersLockStatusLambda, "setOrdersLockStatus");
         final Resource updateTurnResource = createAPI(api, updateTurnLambda, "updateTurn");
         final Resource createSessionResource = createAPI(api, createSessionLambda, "createSession");
+        final Resource generateSnapshotsResource = createAPI(api, generateSnapshotsLambda, "generateSnapshots");
 
         CfnOutput.Builder.create(this, "ApiUrl")
                 .value(api.getUrl() + "getSessionObject")
@@ -181,6 +194,7 @@ public class StarEmpiresCdkStack extends Stack {
                 .value(api.getUrl() + "setOrdersLockStatus")
                 .value(api.getUrl() + "updateTurn")
                 .value(api.getUrl() + "createSession")
+                .value(api.getUrl() + "generateSnapshots")
                 .build();
 
 
