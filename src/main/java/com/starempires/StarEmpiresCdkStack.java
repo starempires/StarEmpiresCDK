@@ -132,6 +132,26 @@ public class StarEmpiresCdkStack extends Stack {
                 .timeout(Duration.seconds(30))
                 .build();
 
+        final Function addEmpireLambda = Function.Builder.create(this, "StarEmpires-AddEmpire")
+                .functionName("StarEmpires-AddEmpire")
+                .runtime(Runtime.JAVA_21)
+                .handler("com.starempires.aws.lambda.AddEmpireHandler::handleRequest")  // Define handler
+                .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
+                .role(lambdaRole)
+                .memorySize(512)
+                .timeout(Duration.seconds(30))
+                .build();
+
+        final Function startSessionLambda = Function.Builder.create(this, "StarEmpires-StartSession")
+                .functionName("StarEmpires-StartSession")
+                .runtime(Runtime.JAVA_21)
+                .handler("com.starempires.aws.lambda.StartSessionHandler::handleRequest")  // Define handler
+                .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
+                .role(lambdaRole)
+                .memorySize(512)
+                .timeout(Duration.seconds(30))
+                .build();
+
         // output Lambda ARN
 //        CfnOutput.Builder.create(this, "OrderParserLambdaFunctionArn")
 //                .value(orderParserLambda.getFunctionArn())
@@ -187,6 +207,8 @@ public class StarEmpiresCdkStack extends Stack {
         final Resource updateTurnResource = createAPI(api, updateTurnLambda, "updateTurn");
         final Resource createSessionResource = createAPI(api, createSessionLambda, "createSession");
         final Resource generateSnapshotsResource = createAPI(api, generateSnapshotsLambda, "generateSnapshots");
+        final Resource addEmpireResource = createAPI(api, addEmpireLambda, "addEmpire");
+        final Resource startSessionResource = createAPI(api, startSessionLambda, "startSession");
 
         CfnOutput.Builder.create(this, "ApiUrl")
                 .value(api.getUrl() + "getSessionObject")
@@ -195,6 +217,8 @@ public class StarEmpiresCdkStack extends Stack {
                 .value(api.getUrl() + "updateTurn")
                 .value(api.getUrl() + "createSession")
                 .value(api.getUrl() + "generateSnapshots")
+                .value(api.getUrl() + "addEmpire")
+                .value(api.getUrl() + "startSession")
                 .build();
 
 
