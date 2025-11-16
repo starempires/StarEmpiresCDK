@@ -18,9 +18,7 @@ import software.amazon.awscdk.services.apigateway.Model;
 import software.amazon.awscdk.services.apigateway.RestApi;
 import software.amazon.awscdk.services.certificatemanager.Certificate;
 import software.amazon.awscdk.services.certificatemanager.CertificateValidation;
-import software.amazon.awscdk.services.cognito.AuthFlow;
 import software.amazon.awscdk.services.cognito.UserPool;
-import software.amazon.awscdk.services.cognito.UserPoolClient;
 import software.amazon.awscdk.services.iam.ManagedPolicy;
 import software.amazon.awscdk.services.iam.Role;
 import software.amazon.awscdk.services.iam.ServicePrincipal;
@@ -44,6 +42,7 @@ import java.util.Map;
 public class StarEmpiresCdkStack extends Stack {
 
     private static String JAR_FILE = "/Users/john/workspace/StarEmpiresUpdater/target/StarEmpiresUpdater-1.0-SNAPSHOT.jar";
+    private static Runtime LAMBDA_JAVA_RUNTIME = Runtime.JAVA_25;
     public StarEmpiresCdkStack(final Construct scope, final String id) {
         this(scope, id, null);
     }
@@ -74,7 +73,7 @@ public class StarEmpiresCdkStack extends Stack {
 
         final Function orderParserLambda = Function.Builder.create(this, "StarEmpires-OrderParser")
                 .functionName("StarEmpires-OrderParser")
-                .runtime(Runtime.JAVA_21)
+                .runtime(LAMBDA_JAVA_RUNTIME)
                 .handler("com.starempires.aws.lambda.OrderParserHandler::handleRequest")  // Define handler
                 .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
@@ -84,7 +83,7 @@ public class StarEmpiresCdkStack extends Stack {
 
         final Function getSessionObjectLambda = Function.Builder.create(this, "StarEmpires-GetSessionObject")
                 .functionName("StarEmpires-GetSessionObject")
-                .runtime(Runtime.JAVA_21)
+                .runtime(LAMBDA_JAVA_RUNTIME)
                 .handler("com.starempires.aws.lambda.GetSessionObjectHandler::handleRequest")  // Define handler
                 .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
@@ -94,7 +93,7 @@ public class StarEmpiresCdkStack extends Stack {
 
         final Function setOrdersLockStatusLambda = Function.Builder.create(this, "StarEmpires-SetOrdersLockStatus")
                 .functionName("StarEmpires-SetOrdersLockStatus")
-                .runtime(Runtime.JAVA_21)
+                .runtime(LAMBDA_JAVA_RUNTIME)
                 .handler("com.starempires.aws.lambda.SetOrdersLockStatusHandler::handleRequest")  // Define handler
                 .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
@@ -104,7 +103,7 @@ public class StarEmpiresCdkStack extends Stack {
 
         final Function updateTurnLambda = Function.Builder.create(this, "StarEmpires-UpdateTurn")
                 .functionName("StarEmpires-UpdateTurn")
-                .runtime(Runtime.JAVA_21)
+                .runtime(LAMBDA_JAVA_RUNTIME)
                 .handler("com.starempires.aws.lambda.UpdateTurnHandler::handleRequest")  // Define handler
                 .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
@@ -114,7 +113,7 @@ public class StarEmpiresCdkStack extends Stack {
 
         final Function createSessionLambda = Function.Builder.create(this, "StarEmpires-CreateSession")
                 .functionName("StarEmpires-CreateSession")
-                .runtime(Runtime.JAVA_21)
+                .runtime(LAMBDA_JAVA_RUNTIME)
                 .handler("com.starempires.aws.lambda.CreateSessionHandler::handleRequest")  // Define handler
                 .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
@@ -124,7 +123,7 @@ public class StarEmpiresCdkStack extends Stack {
 
         final Function generateSnapshotsLambda = Function.Builder.create(this, "StarEmpires-GenerateSnapshots")
                 .functionName("StarEmpires-GenerateSnapshots")
-                .runtime(Runtime.JAVA_21)
+                .runtime(LAMBDA_JAVA_RUNTIME)
                 .handler("com.starempires.aws.lambda.GenerateSnapshotsHandler::handleRequest")  // Define handler
                 .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
@@ -134,7 +133,7 @@ public class StarEmpiresCdkStack extends Stack {
 
         final Function addEmpireLambda = Function.Builder.create(this, "StarEmpires-AddEmpire")
                 .functionName("StarEmpires-AddEmpire")
-                .runtime(Runtime.JAVA_21)
+                .runtime(LAMBDA_JAVA_RUNTIME)
                 .handler("com.starempires.aws.lambda.AddEmpireHandler::handleRequest")  // Define handler
                 .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
@@ -144,7 +143,7 @@ public class StarEmpiresCdkStack extends Stack {
 
         final Function startSessionLambda = Function.Builder.create(this, "StarEmpires-StartSession")
                 .functionName("StarEmpires-StartSession")
-                .runtime(Runtime.JAVA_21)
+                .runtime(LAMBDA_JAVA_RUNTIME)
                 .handler("com.starempires.aws.lambda.StartSessionHandler::handleRequest")  // Define handler
                 .code(Code.fromAsset(JAR_FILE))  // Path to packaged JAR
                 .role(lambdaRole)
